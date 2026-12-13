@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="./assets/banner.svg" alt="brand-variant-studio" width="100%" />
+</p>
+
 # Brand Variant Studio
 
 A browser studio for exploring a brand's typography and color. Generate 100 directions, compare two side by side, and save the strongest candidates in a local project.
