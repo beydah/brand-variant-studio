@@ -1,7 +1,7 @@
-import { ArrowLeftRight, Check, Copy, Heart, RefreshCw } from "lucide-react";
+import { ArrowLeftRight, Check, Code2, Copy, Heart, RefreshCw } from "lucide-react";
 import type { CSSProperties } from "react";
 import { translations, type Lang, type words } from "@/i18n/studio";
-import { contrastRatio, type Variant } from "./model";
+import { apcaContrast, contrastGrade, contrastRatio, type Variant } from "./model";
 
 function animateToggle(button: HTMLButtonElement, selected: boolean) {
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -28,6 +28,7 @@ export function VariantCard({
   onCompare,
   onEdit,
   onCopy,
+  onExportTokens,
 }: {
   variant: Variant;
   lang: Lang;
@@ -40,8 +41,11 @@ export function VariantCard({
   onCompare: () => void;
   onEdit: (patch: Partial<Variant>) => void;
   onCopy: (s: string) => void;
+  onExportTokens: () => void;
 }) {
   const ratio = contrastRatio(v.bgHex, v.textHex);
+  const grade = contrastGrade(ratio);
+  const lc = Math.round(Math.abs(apcaContrast(v.textHex, v.bgHex)));
   return (
     <article
       className={entryDelay === undefined ? "variant-card" : "variant-card variant-card-enter"}
@@ -84,18 +88,28 @@ export function VariantCard({
               <span>·</span> {t.weight} {v.fontWeight}
             </p>
           </div>
-          <button
-            className={`compare-toggle ${comparing ? "selected" : ""}`}
-            onClick={(event) => {
-              onCompare();
-              animateToggle(event.currentTarget, !comparing);
-            }}
-            aria-label={t.compare}
-            aria-pressed={comparing}
-            title={t.compare}
-          >
-            {comparing ? <Check size={16} /> : <ArrowLeftRight size={16} />}
-          </button>
+          <div className="card-actions">
+            <button
+              className="compare-toggle"
+              onClick={onExportTokens}
+              aria-label={t.exportTokens}
+              title={t.exportTokens}
+            >
+              <Code2 size={15} />
+            </button>
+            <button
+              className={`compare-toggle ${comparing ? "selected" : ""}`}
+              onClick={(event) => {
+                onCompare();
+                animateToggle(event.currentTarget, !comparing);
+              }}
+              aria-label={t.compare}
+              aria-pressed={comparing}
+              title={t.compare}
+            >
+              {comparing ? <Check size={16} /> : <ArrowLeftRight size={16} />}
+            </button>
+          </div>
         </div>
         <div className="card-rule" />
         <div className="color-row">
@@ -137,10 +151,10 @@ export function VariantCard({
         </div>
         <div className="contrast-row">
           <span>
-            {t.contrast} <strong>{ratio.toFixed(2)}:1</strong>
+            {t.contrast} <strong>{ratio.toFixed(2)}:1</strong> · Lc {lc}
           </span>
           <span className={ratio >= 4.5 ? "contrast-good" : "contrast-low"}>
-            {ratio >= 4.5 ? t.contrastPass : t.contrastFail}
+            {grade === "Fail" ? t.contrastFail : grade}
           </span>
         </div>
       </div>

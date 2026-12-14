@@ -5,7 +5,7 @@ const modernVersion = '2026-07-28';
 const legacyVersions = ['2025-11-25', '2025-06-18', '2025-03-26'];
 const supportedVersions = [modernVersion, ...legacyVersions];
 const versionKey = 'io.modelcontextprotocol/protocolVersion';
-const serverInfo = { name: 'brand-variant-studio', title: site.name, version: '0.1.0' };
+const serverInfo = { name: 'brand-variant-studio', title: site.name, version: '1.0.0' };
 const capabilities = { tools: {} };
 const tools = createStudioTools();
 const toolDefinitions = tools.map(({ name, title, description, inputSchema, annotations }) => ({

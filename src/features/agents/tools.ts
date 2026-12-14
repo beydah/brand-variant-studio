@@ -1,7 +1,8 @@
 import {
-  COLOR_TONES, FONT_CATEGORIES, FONT_WEIGHTS, contrastRatio, generateVariants,
+  COLOR_TONES, FONT_CATEGORIES, FONT_WEIGHTS, apcaContrast, contrastGrade, contrastRatio, generateVariants,
   type GenerationControls, type Project, type Variant,
 } from '../studio/model.ts';
+import { TOKEN_FORMATS, formatBrandTokens, type TokenFormat } from '../studio/tokens.ts';
 
 type ActiveProject = Pick<Project, 'variants' | 'brandName' | 'savedVariantIds'>;
 type Tool = {
@@ -209,14 +210,63 @@ export function createStudioTools(getActiveProject?: () => ActiveProject | undef
     {
       name: 'compare_variants',
       title: 'Compare variants',
-      description: 'Compare two variants by typography, palette, and calculated text contrast.'
+      description: 'Compare two variants by typography, palette, WCAG 2.2 contrast grade, and APCA Lc score.'
         + (getActiveProject ? ' Supply two active-project IDs or two complete variants.' : ' Supply two complete variants.'),
       inputSchema: objectSchema(compareSelection, getActiveProject ? [] : ['variants']),
       annotations: { ...readOnly, untrustedContentHint: true },
       execute(input) {
         const args = fields(input, Object.keys(compareSelection));
         const variants = resolveVariants(args, getActiveProject?.(), 2, 2);
-        return { variants, contrastDifference: Math.abs(variants[0].contrastScore - variants[1].contrastScore) };
+        return {
+          variants,
+          contrastDifference: Math.abs(variants[0].contrastScore - variants[1].contrastScore),
+          accessibility: variants.map((v) => ({
+            id: v.id,
+            wcagRatio: Number(v.contrastScore.toFixed(2)),
+            wcagGrade: contrastGrade(v.contrastScore),
+            apcaLc: apcaContrast(v.textHex, v.bgHex),
+          })),
+        };
+      },
+    },
+    {
+      name: 'export_tokens',
+      title: 'Export design tokens',
+      description: 'Export a brand variant as Tailwind CSS v4 @theme, CSS custom properties, W3C DTCG JSON, or a vector SVG brand card.'
+        + (getActiveProject ? ' Supply an active-project variantId or a complete variant object.' : ' Supply a complete variant object.'),
+      inputSchema: objectSchema({
+        variant: variantSchema,
+        ...(getActiveProject ? { variantId: idSchema } : {}),
+        format: { type: 'string', enum: TOKEN_FORMATS, default: 'tailwind' },
+        brandName: { type: 'string', minLength: 1, maxLength: 200 },
+      }, getActiveProject ? [] : ['variant']),
+      annotations: { ...readOnly, untrustedContentHint: true },
+      execute(input) {
+        const allowed = getActiveProject ? ['variant', 'variantId', 'format', 'brandName'] : ['variant', 'format', 'brandName'];
+        const args = fields(input, allowed);
+        if (args.variant !== undefined && args.variantId !== undefined) {
+          throw new ToolInputError('Provide either variant or variantId.');
+        }
+        const project = getActiveProject?.();
+        let resolved: Variant;
+        if (args.variant !== undefined) {
+          resolved = readVariant(args.variant);
+        } else if (args.variantId !== undefined) {
+          const id = readText(args.variantId, 'Variant ID', 200);
+          const found = project?.variants.find((candidate) => candidate.id === id);
+          if (!found) throw new ToolInputError('A variant ID does not exist in the active project.');
+          resolved = found;
+        } else {
+          throw new ToolInputError(getActiveProject ? 'Provide a variant or variantId.' : 'Provide a variant.');
+        }
+        const rawFormat = args.format === undefined ? 'tailwind' : args.format;
+        if (typeof rawFormat !== 'string' || !TOKEN_FORMATS.some((item) => item === rawFormat)) {
+          throw new ToolInputError('Choose a supported export format: tailwind, css, dtcg, or svg.');
+        }
+        const brandName = args.brandName === undefined
+          ? (project?.brandName ?? 'Brand')
+          : readText(args.brandName, 'Brand name', 200);
+        return formatBrandTokens(resolved, brandName, rawFormat as TokenFormat);
       },
     },
     {

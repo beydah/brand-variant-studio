@@ -5,6 +5,8 @@ import {
   ArrowDownToLine,
   ArrowLeftRight,
   ArrowUpFromLine,
+  Code2,
+  Copy,
   Heart,
   Plus,
   SlidersHorizontal,
@@ -20,6 +22,8 @@ import {
   COLOR_TONES,
   DEFAULT_CONTROLS,
   FONT_CATEGORIES,
+  apcaContrast,
+  contrastGrade,
   contrastRatio,
   createProject,
   regenerateProject,
@@ -28,6 +32,7 @@ import {
   type Project,
   type Variant,
 } from "./model";
+import { TOKEN_FORMATS, formatBrandTokens, type TokenFormat } from "./tokens";
 import {
   deleteProject,
   importBackup,
@@ -78,6 +83,8 @@ export function Studio() {
   const [view, setView] = useState<"explore" | "saved">("explore");
   const [compare, setCompare] = useState<string[]>([]);
   const [compareOpen, setCompareOpen] = useState(false);
+  const [exportTarget, setExportTarget] = useState<Variant | null>(null);
+  const [exportFormat, setExportFormat] = useState<TokenFormat>("tailwind");
   const [visible, setVisible] = useState(INITIAL_PAGE_SIZE);
   const [entryDelays, setEntryDelays] = useState(() => new Map<string, number>());
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -362,6 +369,20 @@ export function Studio() {
     } catch {
       setNotice(t.error);
     }
+  };
+  const exportedTokens = exportTarget
+    ? formatBrandTokens(exportTarget, project?.brandName || "Brand", exportFormat)
+    : null;
+  const downloadTokens = () => {
+    if (!exportedTokens) return;
+    const blob = new Blob([exportedTokens.content], { type: exportedTokens.mimeType });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = exportedTokens.filename;
+    link.click();
+    URL.revokeObjectURL(url);
+    setNotice(`${t.downloaded}: ${exportedTokens.filename}`);
   };
   const exportData = () => {
     const blob = new Blob(
@@ -721,6 +742,7 @@ export function Studio() {
                       onCompare={() => toggleCompare(v.id)}
                       onEdit={(patch) => editVariant(v.id, patch)}
                       onCopy={copy}
+                      onExportTokens={() => setExportTarget(v)}
                     />
                   ))}
                 </div>
@@ -887,11 +909,112 @@ export function Studio() {
                   <strong>{v.fontFamily}</strong>
                   <p>
                     {v.bgHex.toUpperCase()} / {v.textHex.toUpperCase()} ·{" "}
-                    {contrastRatio(v.bgHex, v.textHex).toFixed(2)}:1
+                    {contrastRatio(v.bgHex, v.textHex).toFixed(2)}:1 (
+                    {contrastGrade(contrastRatio(v.bgHex, v.textHex))}) · Lc{" "}
+                    {Math.round(Math.abs(apcaContrast(v.textHex, v.bgHex)))}
                   </p>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="compare-export-btn"
+                    onClick={() => {
+                      setCompareOpen(false);
+                      setExportTarget(v);
+                    }}
+                  >
+                    <Code2 size={14} /> {t.exportTokens}
+                  </Button>
                 </div>
               ))}
             </div>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
+      <Dialog.Root
+        open={!!exportTarget}
+        onOpenChange={(open) => {
+          if (!open) setExportTarget(null);
+        }}
+      >
+        <Dialog.Portal>
+          <Dialog.Overlay className="modal-overlay" />
+          <Dialog.Content
+            className="modal-card token-modal"
+            aria-describedby={undefined}
+            onOpenAutoFocus={() => {
+              previousFocus.current = document.activeElement as HTMLElement;
+            }}
+            onCloseAutoFocus={(e) => {
+              e.preventDefault();
+              previousFocus.current?.focus();
+            }}
+          >
+            <button
+              className="modal-close"
+              onClick={() => setExportTarget(null)}
+              aria-label={t.close}
+            >
+              <X size={18} />
+            </button>
+            <Dialog.Title className="modal-title">{t.tokenTitle}</Dialog.Title>
+            <p className="token-hint">{t.tokenHint}</p>
+            {exportTarget && exportedTokens && (
+              <>
+                <div
+                  className="token-strip"
+                  style={{
+                    backgroundColor: exportTarget.bgHex,
+                    color: exportTarget.textHex,
+                    fontFamily: `"${exportTarget.fontFamily}", sans-serif`,
+                    fontWeight: exportTarget.fontWeight,
+                    ...exportTarget.styles,
+                  }}
+                >
+                  <span>{project?.brandName || "Brand"}</span>
+                  <small>
+                    {exportedTokens.contrast.wcagRatio}:1 (
+                    {exportedTokens.contrast.wcagGrade}) · Lc{" "}
+                    {Math.round(Math.abs(exportedTokens.contrast.apcaLc))}
+                  </small>
+                </div>
+                <div className="token-tabs" role="tablist" aria-label={t.tokenTitle}>
+                  {TOKEN_FORMATS.map((fmt) => {
+                    const labels: Record<TokenFormat, string> = {
+                      tailwind: t.formatTailwind,
+                      css: t.formatCss,
+                      dtcg: t.formatDtcg,
+                      svg: t.formatSvg,
+                    };
+                    return (
+                      <button
+                        key={fmt}
+                        type="button"
+                        role="tab"
+                        aria-selected={exportFormat === fmt}
+                        className={`token-tab ${exportFormat === fmt ? "active" : ""}`}
+                        onClick={() => setExportFormat(fmt)}
+                      >
+                        {labels[fmt]}
+                      </button>
+                    );
+                  })}
+                </div>
+                <pre className="token-code">
+                  <code>{exportedTokens.content}</code>
+                </pre>
+                <div className="dialog-actions">
+                  <Button
+                    variant="outline"
+                    onClick={() => void copy(exportedTokens.content)}
+                  >
+                    <Copy size={14} /> {t.copyCode}
+                  </Button>
+                  <Button onClick={downloadTokens}>
+                    <ArrowDownToLine size={14} /> {t.downloadFile}
+                  </Button>
+                </div>
+              </>
+            )}
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>

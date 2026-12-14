@@ -94,22 +94,62 @@ function toHex(hue: number, saturation: number, lightness: number) {
   return `#${channel(0)}${channel(8)}${channel(4)}`;
 }
 
-function luminance(hex: string) {
+export type ContrastGrade = 'AAA' | 'AA' | 'AA Large' | 'Fail';
+
+function hexChannels(hex: string): [number, number, number] {
   if (!/^#(?:[\da-f]{3}|[\da-f]{6})$/i.test(hex)) {
     throw new TypeError('A hex color must contain three or six hexadecimal digits.');
   }
   const digits = hex.length === 4 ? hex.slice(1).replace(/./g, '$&$&') : hex.slice(1);
-  const channels = [0, 2, 4].map((start) => {
-    const value = Number.parseInt(digits.slice(start, start + 2), 16) / 255;
+  return [
+    Number.parseInt(digits.slice(0, 2), 16),
+    Number.parseInt(digits.slice(2, 4), 16),
+    Number.parseInt(digits.slice(4, 6), 16),
+  ];
+}
+
+function luminance(hex: string) {
+  const [r, g, b] = hexChannels(hex).map((v) => {
+    const value = v / 255;
     return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
   });
-  return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
 export function contrastRatio(firstHex: string, secondHex: string) {
   const first = luminance(firstHex);
   const second = luminance(secondHex);
   return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
+}
+
+export function contrastGrade(ratio: number): ContrastGrade {
+  if (ratio >= 7) return 'AAA';
+  if (ratio >= 4.5) return 'AA';
+  if (ratio >= 3) return 'AA Large';
+  return 'Fail';
+}
+
+/** APCA-W3 0.0.98G-4g perceptual lightness contrast (Lc, signed). */
+export function apcaContrast(textHex: string, bgHex: string): number {
+  const toY = (hex: string) => {
+    const [r, g, b] = hexChannels(hex);
+    let y = 0.2126729 * (r / 255) ** 2.4 + 0.7151522 * (g / 255) ** 2.4 + 0.072175 * (b / 255) ** 2.4;
+    if (y < 0.022) y += (0.022 - y) ** 1.414;
+    return y;
+  };
+  const txtY = toY(textHex);
+  const bgY = toY(bgHex);
+  if (Math.abs(bgY - txtY) < 0.0005) return 0;
+
+  let output = 0;
+  if (bgY > txtY) {
+    const sapc = (bgY ** 0.56 - txtY ** 0.57) * 1.14;
+    output = sapc < 0.1 ? 0 : (sapc - 0.027) * 100;
+  } else {
+    const sapc = (bgY ** 0.65 - txtY ** 0.62) * 1.14;
+    output = sapc > -0.1 ? 0 : (sapc + 0.027) * 100;
+  }
+  return Math.round(output * 10) / 10;
 }
 
 export function generatePalette(colorTone: ColorTone) {

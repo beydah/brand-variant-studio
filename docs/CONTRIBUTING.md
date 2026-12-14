@@ -1,44 +1,36 @@
-# Contributing
+# Contributing & Changelog
 
-Thanks for considering a contribution. For a substantial feature or a change to project data behavior, open an issue or discussion first so the intended direction can be agreed before implementation.
+Contributions for typography curation, accessibility algorithms, design-token exporters, MCP tooling, and i18n polish are welcome.
 
-## Development
+## Development Workflow
 
-Use Node.js 24 and npm. Install from the lockfile and run the app:
+Requires **Node.js 24** (`>= 20.9.0`) and npm:
 
-```sh
+```bash
 npm ci
 npm run dev
 ```
 
-Before submitting, run the checks relevant to your change:
+Before opening a pull request, run the exact same checks enforced by GitHub Actions CI:
 
-```sh
+```bash
 npm run lint
-npm run typecheck
 npm test
+npm run typecheck
 npm run build
 ```
 
-## Deployment verification
+Repository layout conventions enforced by `tests/repo-layout.test.mjs`:
+- Keep `docs/` limited to 5 uppercase Markdown guides (`README.md`, `ARCHITECTURE.md`, `AGENT_TOOLS.md`, `SECURITY.md`, `CONTRIBUTING.md`) plus `docs/assets/`.
+- Keep all test suites in `tests/*.test.mjs` using Node's built-in test runner (`--experimental-strip-types`).
+- Update both English (`en`) and Turkish (`tr`) strings in `src/i18n/studio.ts` for any UI text change.
 
-The Vercel setup uses Node.js 24 and the Next.js preset. The application requires no environment variables. Use the pull request preview to check project creation, variant generation, favorites, comparison, and JSON restoration in a fresh browser profile. Import the same backup twice to confirm that both project copies remain available.
+---
 
-The configured production URL is [brand.beydahsaglam.com](https://brand.beydahsaglam.com). After a deployment, verify the studio and `/api/mcp` on that host. Check `/robots.txt`, `/sitemap.xml`, and the legacy redirects from `/variants` to `/` and from `/likes` to `/?view=saved`.
+## Changelog
 
-## Expectations
-
-- Keep interface changes available in both English and Turkish.
-- Follow the current App Router, TypeScript, Tailwind 4, and Radix-based UI patterns in the [design system](design-system.md).
-- Keep project data browser-local. Do not add telemetry, remote storage, or account flows without an explicit product decision.
-- Validate a complete backup before writing. Restore projects as new records and preserve existing projects on ID collisions.
-- Include or update regression coverage when behavior changes.
-- Keep changes focused and describe what changed and which checks were run.
-
-## Security issues
-
-Do not publish exploitable details in a public issue. See [Security](SECURITY.MD) for private reporting guidance.
-
-## License
-
-By contributing, you agree that your contribution is offered under the project's [MIT License](../LICENSE).
+### v1.0.0 — 2026-12-14
+- **1-Click Design Token Exporter (`src/features/studio/tokens.ts`):** Export any variant as Tailwind CSS v4 `@theme`, `:root` CSS Custom Properties, W3C DTCG JSON, or an XML-safe `1200×630` vector SVG brand card — directly from variant cards, the side-by-side compare modal, or AI agents.
+- **Dual Contrast Engine (`src/features/studio/model.ts`):** Added WCAG 2.2 AA/AAA grading (`contrastGrade`) and APCA-W3 perceptual lightness contrast (`apcaContrast` `Lc`) across the UI and MCP `compare_variants`.
+- **MCP & WebMCP Expansion (`src/features/agents/tools.ts`):** Added the `export_tokens` tool to both remote `/api/mcp` and browser WebMCP, and updated `.well-known/mcp-server-card.json` and `llms.txt` to v1.0.0.
+- **Tests & Docs Standardization:** Expanded `tests/` to 5 test suites, cleaned 7 merged feature branches down to a single `main`, standardized `docs/` to 5 uppercase guides + `docs/assets/`, and refreshed matte carbon visual assets.

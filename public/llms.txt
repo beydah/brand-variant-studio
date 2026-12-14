@@ -1,16 +1,16 @@
 # Brand Variant Studio
 
-> A Turkish and English browser workspace for exploring brand typography and color combinations, saving favorites, and comparing variants.
+> A Turkish and English browser workspace for exploring brand typography and color combinations, comparing WCAG 2.2 + APCA contrast, exporting Tailwind v4 / CSS / W3C DTCG / SVG design tokens, and saving favorites locally.
 
 Projects and favorites are stored in the current browser's IndexedDB. Browser WebMCP tools can work with the active project. Remote MCP tools operate on caller-supplied data and have no access to browser projects or favorites.
 
 ## Studio
 
-- [Open Brand Variant Studio](https://brand.beydahsaglam.com/): Generate variants, adjust colors, compare options, and manage projects.
+- [Open Brand Variant Studio](https://brand.beydahsaglam.com/): Generate variants, adjust colors, compare options, export design tokens, and manage projects.
 - [Saved variants](https://brand.beydahsaglam.com/?view=saved): Open the saved view in the current browser profile.
 
 ## Agent access
 
 - [Agentic Resource Discovery manifest](https://brand.beydahsaglam.com/.well-known/ard.json): Discover the studio's remote MCP server.
 - [MCP Server Card](https://brand.beydahsaglam.com/.well-known/mcp-server-card.json): Find transport details and supported protocol versions.
-- [Remote MCP endpoint](https://brand.beydahsaglam.com/api/mcp): Connect over Streamable HTTP and call `tools/list` for schemas. Available operations list filters, preview combinations, search supplied variants, and compare two supplied variants.
+- [Remote MCP endpoint](https://brand.beydahsaglam.com/api/mcp): Connect over Streamable HTTP and call `tools/list` for schemas. Available operations: `list_filters`, `preview_variants`, `search_variants`, `compare_variants` (WCAG + APCA), and `export_tokens` (Tailwind v4 `@theme`, CSS variables, W3C DTCG JSON, SVG card).

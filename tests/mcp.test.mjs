@@ -21,7 +21,7 @@ test('remote MCP initializes and lists only stateless tools', async () => {
   assert.equal((await request('notifications/initialized', undefined, { notification: true })).status, 202);
   const response = await request('tools/list', {}, { headers: { 'Mcp-Protocol-Version': '2025-11-25' } });
   assert.deepEqual((await response.json()).result.tools.map(({ name }) => name), [
-    'list_filters', 'search_variants', 'compare_variants', 'preview_variants',
+    'list_filters', 'search_variants', 'compare_variants', 'export_tokens', 'preview_variants',
   ]);
   assert.equal((await request('tools/call', { name: 'add_favorite', arguments: { variantId: 'local-id' } }).then((response) => response.json())).error.code, -32602);
   assert.equal(GET(new Request(endpoint)).status, 405);
@@ -55,6 +55,11 @@ test('remote samples can be compared and previewed using only supplied inputs', 
   assert.deepEqual((await call('search_variants', { variants, fontCategory: 'Serif', limit: 1 })).structuredContent.variants, variants.slice(0, 1));
   const { structuredContent: comparison } = await call('compare_variants', { variants });
   assert.equal(comparison.contrastDifference, Math.abs(variants[0].contrastScore - variants[1].contrastScore));
+  assert.equal(comparison.accessibility.length, 2);
+  assert.equal(typeof comparison.accessibility[0].apcaLc, 'number');
+  const { structuredContent: exported } = await call('export_tokens', { variant: variants[0], format: 'tailwind', brandName: 'Brand test' });
+  assert.equal(exported.format, 'tailwind');
+  assert.match(exported.content, /@theme \{/);
   const { structuredContent: { previews } } = await call('preview_variants', { variants, text: 'Brand test' });
   assert.ok(previews.every(({ text }) => text === 'Brand test'));
   assert.equal((await call('preview_variants', { variants, text: 'Brand test', limit: 1 })).structuredContent.previews.length, 1);
@@ -81,7 +86,10 @@ test('WebMCP registers the browser-only favorite tool and observes project chang
       project = { ...project, savedVariantIds: [id] };
     },
   });
-  assert.equal(registered.size, 5);
+  assert.equal(registered.size, 6);
+  const browserExport = await registered.get('export_tokens').execute({ variantId: variant.id, format: 'dtcg' });
+  assert.equal(browserExport.format, 'dtcg');
+  assert.equal(JSON.parse(browserExport.content).$extensions['com.beydahsaglam.brand-variant-studio'].brandName, 'Local Brand');
   const search = registered.get('search_variants');
   assert.equal((await search.execute({ favoritesOnly: true })).total, 0);
   assert.deepEqual(await registered.get('add_favorite').execute({ variantId: variant.id }), { variantId: variant.id, saved: true });

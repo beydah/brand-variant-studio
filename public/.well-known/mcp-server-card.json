@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json",
   "name": "com.beydahsaglam/brand-variant-studio",
   "title": "Brand Variant Studio",
-  "version": "0.1.0",
-  "description": "List filters, preview typography and color combinations, and search or compare caller-supplied brand variants.",
+  "version": "1.0.0",
+  "description": "List filters, preview typography and color combinations, compare variants with WCAG 2.2 + APCA contrast, and export Tailwind v4, CSS, W3C DTCG JSON, or SVG brand tokens.",
   "websiteUrl": "https://brand.beydahsaglam.com/",
   "remotes": [
     {
